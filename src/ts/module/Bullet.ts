@@ -27,12 +27,11 @@ export default class Bullet extends BattleCity{
 
     // 根据方向改变子弹位置
     this.bulletAll = this.bulletAll?.map(v => {
-      const speedMultiplier = v.powerLevel ? v.powerLevel : 1
       switch (v.dir) {
-        case '上' : v.y -= v.seed * speedMultiplier; break;
-        case '下' : v.y += v.seed * speedMultiplier; break;
-        case '左' : v.x -= v.seed * speedMultiplier; break;
-        case '右' : v.x += v.seed * speedMultiplier; break;
+        case '上' : v.y -= v.seed; break;
+        case '下' : v.y += v.seed; break;
+        case '左' : v.x -= v.seed; break;
+        case '右' : v.x += v.seed; break;
       }
       return v
     }) || []
@@ -109,12 +108,21 @@ export default class Bullet extends BattleCity{
         break
       // 帽子：降低敌人速度
       case 'hat':
+        // 清除之前的定时器
+        if (this.enemySlowTimer) {
+          clearTimeout(this.enemySlowTimer)
+        }
+        // 设置全局减速状态
+        this.isEnemySlowed = true
+        // 减速当前存在的所有敌人
         this.enemyAll.forEach((v) => {
           if (v.tankObj.color !== this.config.myTankColor) {
             v.tankObj.seed = this.levelParams.enemySeed * 0.5
           }
         })
-        setTimeout(() => {
+        // 一段时间后恢复
+        this.enemySlowTimer = setTimeout(() => {
+          this.isEnemySlowed = false
           this.enemyAll.forEach((v) => {
             if (v.tankObj.color !== this.config.myTankColor) {
               v.tankObj.seed = this.levelParams.enemySeed

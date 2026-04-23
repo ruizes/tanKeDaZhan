@@ -43,11 +43,16 @@ export default class Controller{
     this.Tank.powerUpAll = []
     this.Tank.firePowerLevel = 1
     this.Tank.isEnemyFrozen = false
+    this.Tank.isEnemySlowed = false
     this.Tank.isBaseProtected = false
     if (this.Tank.baseProtectTimer) {
       clearTimeout(this.Tank.baseProtectTimer)
     }
     this.Tank.baseProtectTimer = null
+    if (this.Tank.enemySlowTimer) {
+      clearTimeout(this.Tank.enemySlowTimer)
+    }
+    this.Tank.enemySlowTimer = null
     
     this.CreateMap.create()
     this.Tank.lifeVal = this.CreateMap.levelParams.myTankLife

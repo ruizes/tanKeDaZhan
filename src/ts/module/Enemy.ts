@@ -58,8 +58,10 @@ export default class Enemy extends BattleCity{
     const enemyColor = isSpecialEnemy 
       ? this.config.specialEnemyColors[Math.floor(Math.random() * this.config.specialEnemyColors.length)]
       : 'e80000'
+    // 应用减速效果（如果当前处于减速状态）
+    const enemySpeed = this.isEnemySlowed ? this.levelParams.enemySeed * 0.5 : this.levelParams.enemySeed
     // new 坦克对象
-    const tankObj = new Tank(this.levelParams.enemySeed, enemyColor, this.levelParams.enemyLife, 100, 0, )
+    const tankObj = new Tank(enemySpeed, enemyColor, this.levelParams.enemyLife, 100, 0, )
     // 发射子弹的定时器
     const bulletId = setInterval(() => {
       if (!this.isSuspend && !this.isEnemyFrozen) {
