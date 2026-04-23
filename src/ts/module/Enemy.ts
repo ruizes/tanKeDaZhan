@@ -52,17 +52,23 @@ export default class Enemy extends BattleCity{
     const arrLaunch = [1.2, 1.5, 1.8, 2, 2.2, 2.5]
     // 随机获取发射间隔的值
     const launchVal = arrLaunch[Math.floor(Math.random() * arrLaunch.length)] as 2 | 2.5 | 3 | 3.5 | 4
+    // 决定是否是特殊敌人（会掉落道具）
+    const isSpecialEnemy = Math.random() < this.config.powerUpDropChance
+    // 普通敌人颜色或特殊敌人颜色
+    const enemyColor = isSpecialEnemy 
+      ? this.config.specialEnemyColors[Math.floor(Math.random() * this.config.specialEnemyColors.length)]
+      : 'e80000'
     // new 坦克对象
-    const tankObj = new Tank(this.levelParams.enemySeed, 'e80000',this.levelParams.enemyLife, 100, 0, )
+    const tankObj = new Tank(this.levelParams.enemySeed, enemyColor, this.levelParams.enemyLife, 100, 0, )
     // 发射子弹的定时器
     const bulletId = setInterval(() => {
-      if (!this.isSuspend) {
+      if (!this.isSuspend && !this.isEnemyFrozen) {
         this.enemyBullet(tankObj)
       }
     }, (launchVal * 1000) / 1.5)
     // 转向的定时器
     const turnToId = setInterval(() => {
-      if (!this.isSuspend) {
+      if (!this.isSuspend && !this.isEnemyFrozen) {
         this.turnTo(tankObj)
       }
     }, launchVal * 1000)
@@ -84,6 +90,7 @@ export default class Enemy extends BattleCity{
 
   // 敌人移动
   move = () => {
+    if (this.isEnemyFrozen) return
     this.enemyAll = this.enemyAll.map((v) => {
       // 这个判断成立代表这次遍历的坦克是主角，不需要移动
       if (v.tankObj.color === 'yellow') return v

@@ -10,6 +10,17 @@ type hitObj = {
   h: number
 }
 
+type powerUpType = 'shield' | 'bomb' | 'shovel' | 'star' | 'heart' | 'freeze' | 'hat'
+
+export interface PowerUp {
+  x: number,
+  y: number,
+  type: powerUpType,
+  w: number,
+  h: number,
+  flashTimer: number
+}
+
 // 坦克大战、类，所有类的父亲
 const canvas = document.querySelector('canvas') as HTMLCanvasElement
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
@@ -50,7 +61,8 @@ export default class BattleCity {
     y: number,
     dir: string,
     seed: number,
-    color: string
+    color: string,
+    powerLevel?: number
   }> = []
   // 关卡参数
   static levelParams_: {
@@ -69,6 +81,16 @@ export default class BattleCity {
   static isFinish_: Boolean
   // 游戏是否暂停
   static isSuspend_: boolean = false
+  // 道具数组
+  static powerUpAll_: Array<PowerUp> = []
+  // 主角火力等级
+  static firePowerLevel_: number = 1
+  // 敌人是否被冻结
+  static isEnemyFrozen_: boolean = false
+  // 基地是否被加固
+  static isBaseProtected_: boolean = false
+  // 基地加固定时器
+  static baseProtectTimer_: NodeJS.Timer | null = null
 
   constructor() {
     this.canvas = canvas
@@ -195,6 +217,41 @@ export default class BattleCity {
   }
   set isFinish(val) {
     BattleCity.isFinish_ = val
+  }
+  // 道具数组
+  get powerUpAll() {
+    return BattleCity.powerUpAll_
+  }
+  set powerUpAll(val) {
+    BattleCity.powerUpAll_ = val
+  }
+  // 火力等级
+  get firePowerLevel() {
+    return BattleCity.firePowerLevel_
+  }
+  set firePowerLevel(val) {
+    BattleCity.firePowerLevel_ = val
+  }
+  // 敌人是否被冻结
+  get isEnemyFrozen() {
+    return BattleCity.isEnemyFrozen_
+  }
+  set isEnemyFrozen(val) {
+    BattleCity.isEnemyFrozen_ = val
+  }
+  // 基地是否被加固
+  get isBaseProtected() {
+    return BattleCity.isBaseProtected_
+  }
+  set isBaseProtected(val) {
+    BattleCity.isBaseProtected_ = val
+  }
+  // 基地加固定时器
+  get baseProtectTimer() {
+    return BattleCity.baseProtectTimer_
+  }
+  set baseProtectTimer(val) {
+    BattleCity.baseProtectTimer_ = val
   }
 
   // 主角坦克

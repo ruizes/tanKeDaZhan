@@ -39,6 +39,16 @@ export default class Controller{
     this.Tank.isFinish = false
     this.Tank.level = level
     this.Tank.enemyVanishNum = 0
+    // 重置道具相关状态
+    this.Tank.powerUpAll = []
+    this.Tank.firePowerLevel = 1
+    this.Tank.isEnemyFrozen = false
+    this.Tank.isBaseProtected = false
+    if (this.Tank.baseProtectTimer) {
+      clearTimeout(this.Tank.baseProtectTimer)
+    }
+    this.Tank.baseProtectTimer = null
+    
     this.CreateMap.create()
     this.Tank.lifeVal = this.CreateMap.levelParams.myTankLife
     this.Tank.enemyAll.forEach(v => {
@@ -116,9 +126,28 @@ export default class Controller{
       this.Enemy.move()
       this.Bullet.move()
       this.Enemy.draw()
+      // 绘制道具
+      this.Bullet.updatePowerUps()
       this.Bullet.drawHitEffects()
+      // 绘制火力等级指示器
+      this.drawFirePowerIndicator()
     }
     window.requestAnimationFrame(this.redraw)
+  }
+
+  // 绘制火力等级指示器
+  drawFirePowerIndicator() {
+    const { ctx, canvas } = this.Tank
+    const level = this.Tank.firePowerLevel
+    if (level > 1) {
+      ctx.beginPath()
+      ctx.save()
+      ctx.fillStyle = '#ffff00'
+      ctx.font = '14px Arial'
+      ctx.fillText(`火力: ${level}级`, 10, 20)
+      ctx.restore()
+      ctx.closePath()
+    }
   }
 
   // 移动操作
