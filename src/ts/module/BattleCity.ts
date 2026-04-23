@@ -10,6 +10,17 @@ type hitObj = {
   h: number
 }
 
+type powerUpType = 'shield' | 'bomb' | 'shovel' | 'star' | 'heart' | 'freeze' | 'hat'
+
+export interface PowerUp {
+  x: number,
+  y: number,
+  type: powerUpType,
+  w: number,
+  h: number,
+  flashTimer: number
+}
+
 // 坦克大战、类，所有类的父亲
 const canvas = document.querySelector('canvas') as HTMLCanvasElement
 const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
@@ -50,7 +61,8 @@ export default class BattleCity {
     y: number,
     dir: string,
     seed: number,
-    color: string
+    color: string,
+    powerLevel?: number
   }> = []
   // 关卡参数
   static levelParams_: {
@@ -69,6 +81,20 @@ export default class BattleCity {
   static isFinish_: Boolean
   // 游戏是否暂停
   static isSuspend_: boolean = false
+  // 道具数组
+  static powerUpAll_: Array<PowerUp> = []
+  // 主角火力等级
+  static firePowerLevel_: number = 1
+  // 敌人是否被冻结
+  static isEnemyFrozen_: boolean = false
+  // 敌人是否被减速
+  static isEnemySlowed_: boolean = false
+  // 基地是否被加固
+  static isBaseProtected_: boolean = false
+  // 基地加固定时器
+  static baseProtectTimer_: NodeJS.Timer | null = null
+  // 敌人加固定时器
+  static enemySlowTimer_: NodeJS.Timer | null = null
 
   constructor() {
     this.canvas = canvas
@@ -129,7 +155,20 @@ export default class BattleCity {
       操作：↑↓←→<br>Space：发射子弹<br>点击选择关卡，每一关难度不同<br>
       我设置了三个关卡<br>第一关：简单，第二关：困难，第三关：地狱<br>
       胜利条件：消灭所有敌人<br>
-      失败条件：家全部被毁灭，或主角生命&lt;=0
+      失败条件：家全部被毁灭，或主角生命&lt;=0<br><br>
+      <strong>道具系统说明：</strong><br>
+      击毁<span style="color:#ff8c00">橙色</span>、<span style="color:#9932cc">紫色</span>、<span style="color:#00ced1">青色</span>的特殊敌人会掉落道具<br><br>
+      <span style="color:#00ff00">🛡️ 护盾</span>：获得10秒无敌时间<br>
+      <span style="color:#ff0000">💣 炸弹</span>：消灭屏幕上所有敌人<br>
+      <span style="color:#8b4513">🔧 铲子</span>：基地周围用铁墙加固20秒<br>
+      <span style="color:#ffff00">⭐ 星星</span>：火力升级（最高3级）<br>
+      <span style="color:#ff69b4">❤️ 生命</span>：生命值+1<br>
+      <span style="color:#00bfff">❄️ 冻结</span>：所有敌人暂停5秒<br>
+      <span style="color:#ffd700">👒 帽子</span>：敌人速度降低50%，持续15秒<br><br>
+      <strong>火力升级效果：</strong><br>
+      1级（默认）：普通子弹<br>
+      2级：可以破坏普通砖墙<br>
+      3级：可以穿透普通墙，一枪击杀敌人
     `,
       buttons: {
         ok: () => {
@@ -195,6 +234,55 @@ export default class BattleCity {
   }
   set isFinish(val) {
     BattleCity.isFinish_ = val
+  }
+  // 道具数组
+  get powerUpAll() {
+    return BattleCity.powerUpAll_
+  }
+  set powerUpAll(val) {
+    BattleCity.powerUpAll_ = val
+  }
+  // 火力等级
+  get firePowerLevel() {
+    return BattleCity.firePowerLevel_
+  }
+  set firePowerLevel(val) {
+    BattleCity.firePowerLevel_ = val
+  }
+  // 敌人是否被冻结
+  get isEnemyFrozen() {
+    return BattleCity.isEnemyFrozen_
+  }
+  set isEnemyFrozen(val) {
+    BattleCity.isEnemyFrozen_ = val
+  }
+  // 敌人是否被减速
+  get isEnemySlowed() {
+    return BattleCity.isEnemySlowed_
+  }
+  set isEnemySlowed(val) {
+    BattleCity.isEnemySlowed_ = val
+  }
+  // 敌人加固定时器
+  get enemySlowTimer() {
+    return BattleCity.enemySlowTimer_
+  }
+  set enemySlowTimer(val) {
+    BattleCity.enemySlowTimer_ = val
+  }
+  // 基地是否被加固
+  get isBaseProtected() {
+    return BattleCity.isBaseProtected_
+  }
+  set isBaseProtected(val) {
+    BattleCity.isBaseProtected_ = val
+  }
+  // 基地加固定时器
+  get baseProtectTimer() {
+    return BattleCity.baseProtectTimer_
+  }
+  set baseProtectTimer(val) {
+    BattleCity.baseProtectTimer_ = val
   }
 
   // 主角坦克
