@@ -85,8 +85,8 @@ export default class Enemy extends BattleCity{
   // 敌人移动
   move = () => {
     this.enemyAll = this.enemyAll.map((v) => {
-      // 这个判断成立代表这次遍历的坦克是主角，不需要移动
-      if (v.tankObj.color === 'yellow') return v
+      // 这个判断成立代表这次遍历的坦克是主角（玩家1黄色或玩家2蓝色），不需要移动
+      if (v.tankObj.color === 'yellow' || v.tankObj.color === 'blue') return v
       // 如果非主角需要移动
       v.tankObj.move().then(() => {
         this.turnTo(v.tankObj, v.tankObj.dir)
