@@ -61,12 +61,18 @@ export default class Bullet extends BattleCity{
       this.barrierObj = this.barrierObj.filter(v2 => {
         // 子弹是否撞到墙
         let isHit = this.hitDetection(bulletHitObj, v2)
-        // 撞上了就会删除这个子弹
-        if (isHit && v2.type !== 'h') isRemoveBullet = true
+        
+        // 雪地和海不会阻挡子弹，也不会被破坏
+        if (v2.type === 's' || v2.type === 'h') {
+          return true
+        }
+        
+        // 撞上了障碍物会删除子弹
+        if (isHit) isRemoveBullet = true
 
         // 如果撞上了会返回一个false，本次循环会被过滤掉
-        // 如果是障碍物不会删除
-        return v2.type === 'z' || v2.type === 'h' ? true : !isHit
+        // 障碍物(z)不会被删除
+        return v2.type === 'z' ? true : !isHit
       })
 
       // 家没了
