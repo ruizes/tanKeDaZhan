@@ -112,8 +112,18 @@ export default class BattleCity {
 
   // 更新游戏状态的页面元素
   updateStatus() {
-    (<Element>document.querySelector('#myLife')).innerHTML = String(this.myTanke?.tankObj.lifeVal);
-    (<Element>document.querySelector('#enemyNum')).innerHTML = String(this.levelParams.enemyAmount - this.enemyVanishNum)
+    const myLifeElement = document.querySelector('#myLife')
+    const myLife2Element = document.querySelector('#myLife2')
+    if (myLifeElement && this.myTanke) {
+      myLifeElement.innerHTML = String(this.myTanke.tankObj.lifeVal);
+    }
+    if (myLife2Element && this.myTank2) {
+      myLife2Element.innerHTML = String(this.myTank2.tankObj.lifeVal);
+    }
+    const enemyNumElement = document.querySelector('#enemyNum')
+    if (enemyNumElement) {
+      enemyNumElement.innerHTML = String(this.levelParams.enemyAmount - this.enemyVanishNum)
+    }
   }
 
   // 暂停事件
@@ -126,10 +136,21 @@ export default class BattleCity {
     // 暂停方法
     this.dialog.alert({
       content: `
-      操作：↑↓←→<br>Space：发射子弹<br>点击选择关卡，每一关难度不同<br>
-      我设置了三个关卡<br>第一关：简单，第二关：困难，第三关：地狱<br>
+      双人模式操作说明：<br>
+      <br>
+      <strong>玩家1（黄色坦克）：</strong><br>
+      移动：方向键 ↑↓←→<br>
+      发射子弹：空格键<br>
+      <br>
+      <strong>玩家2（蓝色坦克）：</strong><br>
+      移动：W A S D 键<br>
+      发射子弹：回车键（Enter）<br>
+      <br>
+      点击选择关卡，每一关难度不同<br>
+      我设置了三个关卡：第一关：简单，第二关：困难，第三关：地狱<br>
+      <br>
       胜利条件：消灭所有敌人<br>
-      失败条件：家全部被毁灭，或主角生命&lt;=0
+      失败条件：家全部被毁灭，或所有玩家生命&lt;=0
     `,
       buttons: {
         ok: () => {
@@ -197,8 +218,13 @@ export default class BattleCity {
     BattleCity.isFinish_ = val
   }
 
-  // 主角坦克
+  // 主角1坦克
   get myTanke() {
     return BattleCity.enemyAll_.find(v => v.tankObj.color === this.config.myTankColor) as { tankObj: Tank, lifeVal: number }
+  }
+  
+  // 主角2坦克
+  get myTank2() {
+    return BattleCity.enemyAll_.find(v => v.tankObj.color === this.config.myTank2Color) as { tankObj: Tank, lifeVal: number }
   }
 }
