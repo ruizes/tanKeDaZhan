@@ -55,10 +55,10 @@ export default class Tank extends BattleCity{
     }, time)
   }
 
-  // 检查坦克是否在雪地上
-  checkIsOnSnow(tankX: number, tankY: number) {
-    const { tankW, tankH, hitDetection } = this
-    const snowCollision = this.barrierObj.find(v => {
+  // 检查坦克当前位置是否在雪地上
+  isCurrentlyOnSnow() {
+    const { tankW, tankH, tankX, tankY, hitDetection, barrierObj } = this
+    const snowCollision = barrierObj.find(v => {
       return v.type === 's' && hitDetection({
         x: tankX,
         y: tankY,
@@ -84,9 +84,6 @@ export default class Tank extends BattleCity{
       if (tankX < mapRight) this.dir === '右' ? tankX += this.seed : false
       if (tankY > 0) this.dir === '上' ? tankY -= this.seed : false
       if (tankY < mapBottom) this.dir === '下' ? tankY += this.seed : false
-
-      // 检测是否在雪地上
-      this.isOnSnow = this.checkIsOnSnow(tankX, tankY)
 
       // 遍历所以墙的位置 然后于坦克的位置进行碰撞检测
       // 忽略雪地(s)和海(h)，它们不阻挡坦克

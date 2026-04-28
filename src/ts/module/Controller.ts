@@ -15,7 +15,7 @@ export default class Controller{
   Tank: Tank
   // 当前是否在移动状态（按键按下）
   isMove: boolean
-  // 当前是否有惯性移动
+  // 当前是否在惯性移动
   isInertiaMove: boolean
   // 方向
   dir: '上' | '下' | '左' | '右'
@@ -63,6 +63,10 @@ export default class Controller{
     })
     this.Enemy.create()
     this.Tank.updateStatus()
+    // 重置移动状态
+    this.isMove = false
+    this.isInertiaMove = false
+    this.inertiaSpeed = 0
   }
 
   // 键盘控制操作
@@ -100,11 +104,16 @@ export default class Controller{
       // 只有在移动状态下、并且抬起的上下左右四个按钮，才会执行该方法
       if (this.isMove && (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 'ArrowLeft' || e.key === 'ArrowUp')) {
         this.isMove = false
-        // 如果在雪地上，启动惯性移动
-        if (this.Tank.isOnSnow) {
+        
+        // 检查当前位置是否在雪地上
+        const onSnow = this.Tank.isCurrentlyOnSnow()
+        
+        if (onSnow) {
+          // 在雪地上，启动惯性移动
           this.isInertiaMove = true
           this.inertiaDir = this.dir
           this.inertiaSpeed = this.Tank.seed
+          
           // 启动惯性移动循环
           if (!this.isMove) {
             this.moveHandle()
@@ -121,6 +130,7 @@ export default class Controller{
       this.isMove = true
       // 按键按下时，清除惯性
       this.isInertiaMove = false
+      this.inertiaSpeed = 0
       this.moveHandle()
     }
   }
@@ -144,6 +154,35 @@ export default class Controller{
     window.requestAnimationFrame(this.redraw)
   }
 
+  // 检查位置是否有碰撞（忽略雪地和海）
+  checkCollision(x: number, y: number): boolean {
+    const { tankW, tankH, hitDetection, barrierObj } = this.Tank
+    const collision = barrierObj.find(v => {
+      if (v.type === 's' || v.type === 'h') return false
+      return hitDetection({
+        x: x,
+        y: y,
+        w: tankW,
+        h: tankH
+      }, v)
+    })
+    return !!collision
+  }
+
+  // 检查位置是否在雪地上
+  checkPositionOnSnow(x: number, y: number): boolean {
+    const { tankW, tankH, hitDetection, barrierObj } = this.Tank
+    const snowCollision = barrierObj.find(v => {
+      return v.type === 's' && hitDetection({
+        x: x,
+        y: y,
+        w: tankW,
+        h: tankH
+      }, v)
+    })
+    return !!snowCollision
+  }
+
   // 移动操作
   moveHandle = () => {
     // 正常移动（按键按下）
@@ -162,22 +201,68 @@ export default class Controller{
     }
     // 惯性移动（雪地打滑）
     else if (this.isInertiaMove) {
-      // 检查是否还在雪地上，且惯性速度足够
-      if (!this.Tank.isOnSnow || this.inertiaSpeed < this.Tank.config.snowMinSpeed) {
+      const { canvas, tankW, tankH } = this.Tank
+      const cw = canvas.width
+      const ch = canvas.height
+      const mapBottom = (ch - (tankH * devicePixelRatio)) / devicePixelRatio
+      const mapRight = (cw - (tankW * devicePixelRatio)) / devicePixelRatio
+
+      // 计算新位置
+      let newX = this.Tank.tankX
+      let newY = this.Tank.tankY
+
+      switch (this.inertiaDir) {
+        case '上':
+          newY -= this.inertiaSpeed
+          break
+        case '下':
+          newY += this.inertiaSpeed
+          break
+        case '左':
+          newX -= this.inertiaSpeed
+          break
+        case '右':
+          newX += this.inertiaSpeed
+          break
+      }
+
+      // 检查边界
+      if (newX < 0 || newX > mapRight || newY < 0 || newY > mapBottom) {
+        // 出界，停止惯性
         this.isInertiaMove = false
         this.inertiaSpeed = 0
         return
       }
 
-      // 保存原始位置和速度
-      const originalSeed = this.Tank.seed
-      const originalX = this.Tank.tankX
-      const originalY = this.Tank.tankY
+      // 检查碰撞
+      if (this.checkCollision(newX, newY)) {
+        // 碰撞，停止惯性
+        this.isInertiaMove = false
+        this.inertiaSpeed = 0
+        return
+      }
 
-      // 使用惯性速度
-      this.Tank.seed = this.inertiaSpeed
+      // 检查是否还在雪地上
+      if (!this.checkPositionOnSnow(newX, newY)) {
+        // 离开雪地，停止惯性
+        this.isInertiaMove = false
+        this.inertiaSpeed = 0
+        return
+      }
 
-      // 设置惯性方向
+      // 检查速度是否足够
+      if (this.inertiaSpeed < this.Tank.config.snowMinSpeed) {
+        // 速度太慢，停止惯性
+        this.isInertiaMove = false
+        this.inertiaSpeed = 0
+        return
+      }
+
+      // 执行惯性移动
+      this.Tank.tankX = newX
+      this.Tank.tankY = newY
+
+      // 更新坦克方向（用于绘制）
       this.Tank.enemyAll = this.Tank.enemyAll.map(v => {
         if (v.tankObj === this.Tank) {
           v.tankObj.dir = this.inertiaDir
@@ -186,62 +271,11 @@ export default class Controller{
         return v
       })
 
-      // 执行移动（同步计算位置）
-      let hasCollision = false
-      const { canvas, tankW, tankH, hitDetection } = this.Tank
-      const cw = canvas.width
-      const ch = canvas.height
-      const mapBottom = (ch - (tankH * devicePixelRatio)) / devicePixelRatio
-      const mapRight = (cw - (tankW * devicePixelRatio)) / devicePixelRatio
+      // 惯性速度衰减
+      this.inertiaSpeed *= this.Tank.config.snowInertia
 
-      let tankX = this.Tank.tankX
-      let tankY = this.Tank.tankY
-
-      // 计算移动后的位置
-      if (tankX > 0) this.inertiaDir === '左' ? tankX -= this.inertiaSpeed : false
-      if (tankX < mapRight) this.inertiaDir === '右' ? tankX += this.inertiaSpeed : false
-      if (tankY > 0) this.inertiaDir === '上' ? tankY -= this.inertiaSpeed : false
-      if (tankY < mapBottom) this.inertiaDir === '下' ? tankY += this.inertiaSpeed : false
-
-      // 检测碰撞（忽略雪地和海）
-      const collisionResult = this.Tank.barrierObj.find(v => {
-        if (v.type === 's' || v.type === 'h') return false
-        return hitDetection({
-          x: tankX,
-          y: tankY,
-          w: tankW,
-          h: tankH
-        }, v)
-      })
-
-      // 检测是否还在雪地上
-      const isStillOnSnow = this.Tank.barrierObj.find(v => {
-        return v.type === 's' && hitDetection({
-          x: tankX,
-          y: tankY,
-          w: tankW,
-          h: tankH
-        }, v)
-      })
-
-      if (!collisionResult && isStillOnSnow) {
-        // 没有碰撞且还在雪地上，继续移动
-        this.Tank.tankX = tankX
-        this.Tank.tankY = tankY
-        this.Tank.isOnSnow = true
-        // 惯性速度衰减
-        this.inertiaSpeed *= this.Tank.config.snowInertia
-        // 继续惯性移动循环
-        window.requestAnimationFrame(this.moveHandle)
-      } else {
-        // 碰撞或离开雪地，停止惯性
-        this.Tank.isOnSnow = !!isStillOnSnow
-        this.isInertiaMove = false
-        this.inertiaSpeed = 0
-      }
-
-      // 恢复原始速度
-      this.Tank.seed = originalSeed
+      // 继续惯性移动循环
+      window.requestAnimationFrame(this.moveHandle)
     }
   }
 
