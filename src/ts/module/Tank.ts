@@ -20,6 +20,12 @@ export default class Tank extends BattleCity{
   isInvincible: Boolean
   // 坦克血量
   lifeVal: number
+  // 惯性速度X
+  inertiaSpeedX: number
+  // 惯性速度Y
+  inertiaSpeedY: number
+  // 是否在雪地上
+  isOnSnow: boolean
 
   constructor(seed: number, color: string, lifeVal:number, x?: number, y?: number) {
     super()
@@ -32,6 +38,9 @@ export default class Tank extends BattleCity{
     this.seed = seed
     this.isInvincible = false
     this.lifeVal = lifeVal
+    this.inertiaSpeedX = 0
+    this.inertiaSpeedY = 0
+    this.isOnSnow = false
 
     // 坦克刚创建会有3秒无敌时间
     this.invincible(3000)
@@ -44,6 +53,20 @@ export default class Tank extends BattleCity{
     setTimeout(() => {
       this.isInvincible = false
     }, time)
+  }
+
+  // 检查坦克是否在雪地上
+  checkIsOnSnow(tankX: number, tankY: number) {
+    const { tankW, tankH, hitDetection } = this
+    const snowCollision = this.barrierObj.find(v => {
+      return v.type === 's' && hitDetection({
+        x: tankX,
+        y: tankY,
+        w: tankW,
+        h: tankH
+      }, v)
+    })
+    return !!snowCollision
   }
 
   // 坦克移动
@@ -62,8 +85,13 @@ export default class Tank extends BattleCity{
       if (tankY > 0) this.dir === '上' ? tankY -= this.seed : false
       if (tankY < mapBottom) this.dir === '下' ? tankY += this.seed : false
 
+      // 检测是否在雪地上
+      this.isOnSnow = this.checkIsOnSnow(tankX, tankY)
+
       // 遍历所以墙的位置 然后于坦克的位置进行碰撞检测
+      // 忽略雪地(s)和海(h)，它们不阻挡坦克
       const moveResult1 = this.barrierObj.find(v => {
+        if (v.type === 's' || v.type === 'h') return false
         return hitDetection({
           x: tankX,
           y: tankY,

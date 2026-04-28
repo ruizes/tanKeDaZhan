@@ -36,6 +36,8 @@ export default class BattleCity {
     h: number,
     type: string
   }> = []
+  // 背景色
+  static backgroundColor_: string
   // 敌人对象
   static enemyAll_: Array<{
     // 子弹的定时器ID
@@ -146,6 +148,13 @@ export default class BattleCity {
   }
   set barrierObj(val) {
     BattleCity.barrierObj_ = val
+  }
+  // 背景色
+  get backgroundColor() {
+    return BattleCity.backgroundColor_
+  }
+  set backgroundColor(val) {
+    BattleCity.backgroundColor_ = val
   }
   // 敌人对象
   get enemyAll() {

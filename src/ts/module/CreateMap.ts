@@ -19,6 +19,7 @@ export default class CreateMap extends BattleCity{
     this.barrierObj = []
     this.currentLevel = this.level
     this.levelParams = mapObj[this.level]
+    this.backgroundColor = mapObj[this.level].background || this.config.defaultBackground
     // 当前地图
     const cm = mapObj[this.level].map
     // 绘画格子宽度
@@ -51,7 +52,48 @@ export default class CreateMap extends BattleCity{
       v.type === 'j' ? this.drawFamily(v.x, v.y, v.w, v.h) : false
       v.type === 'z' ? this.drawBarrier(v.x, v.y, v.w, v.h) : false
       v.type === 'h' ? this.drawSea(v.x, v.y, v.w, v.h) : false
+      v.type === 'v' ? this.drawVine(v.x, v.y, v.w, v.h) : false
+      v.type === 's' ? this.drawSnow(v.x, v.y, v.w, v.h) : false
     })
+  }
+
+  // 绘制藤蔓
+  drawVine(x: number, y: number, w: number, h: number) {
+    const { ctx } = this
+    ctx.beginPath()
+    ctx.save()
+    ctx.fillStyle = this.config.vineColor
+    ctx.fillRect(x, y, w, h)
+    ctx.strokeStyle = '#1a6b1a'
+    ctx.lineWidth = 1
+    ctx.moveTo(x + w * 0.2, y)
+    ctx.bezierCurveTo(x + w * 0.1, y + h * 0.33, x + w * 0.3, y + h * 0.66, x + w * 0.2, y + h)
+    ctx.moveTo(x + w * 0.5, y)
+    ctx.bezierCurveTo(x + w * 0.6, y + h * 0.33, x + w * 0.4, y + h * 0.66, x + w * 0.5, y + h)
+    ctx.moveTo(x + w * 0.8, y)
+    ctx.bezierCurveTo(x + w * 0.7, y + h * 0.33, x + w * 0.9, y + h * 0.66, x + w * 0.8, y + h)
+    ctx.stroke()
+    ctx.restore()
+    ctx.closePath()
+  }
+
+  // 绘制雪地
+  drawSnow(x: number, y: number, w: number, h: number) {
+    const { ctx } = this
+    ctx.beginPath()
+    ctx.save()
+    ctx.fillStyle = this.config.snowGroundColor
+    ctx.fillRect(x, y, w, h)
+    ctx.strokeStyle = this.config.snowLineColor
+    ctx.lineWidth = 1
+    for (let i = 0; i < 3; i++) {
+      const offsetY = y + (h / 4) * (i + 1)
+      ctx.moveTo(x, offsetY)
+      ctx.lineTo(x + w, offsetY)
+    }
+    ctx.stroke()
+    ctx.restore()
+    ctx.closePath()
   }
 
   // 绘制墙壁
@@ -139,7 +181,10 @@ export default class CreateMap extends BattleCity{
 *  ---------地图位置----------
 *  @q = 墙
 *  @j = 家
-*  @z = 障碍
+*  @z = 障碍（铁块，不可破坏）
+*  @h = 海（不可通过）
+*  @v = 藤蔓（可破坏，丛林地图特色）
+*  @s = 雪地（打滑，有惯性效果）
 *  -------关卡参数----------
 *  @enemySeed 敌人速度
 *  @enemyCeiling 敌人上限(地图最多可以出现多少敌人)
@@ -147,6 +192,7 @@ export default class CreateMap extends BattleCity{
 *  @enemyLife 敌人生命
 *  @myTankLife 主角生命
 *  @enemyCreateSeed 敌人创建速度(毫秒)
+*  @background 背景色
 * */
 const mapObj = [
   {
@@ -255,6 +301,82 @@ const mapObj = [
       '            qqqqqqq             ',
       '            qqjjjqq             ',
       '            qqjjjqq             ',
+    ]
+  },
+  {
+    enemySeed: 2.5,
+    enemyAmount: 50,
+    enemyCeiling: 10,
+    enemyLife: 3,
+    myTankLife: 6,
+    enemyCreateSeed: 1200,
+    background: '#0d260d',
+    map: [
+      '                                ',
+      '  vvvvvvv          vvvvvvvvvv   ',
+      '  v  vvvv  vvvv  vv  vvv   v   ',
+      '  v  v  v  v  v  v   v  v  v   ',
+      '  v  v  v  v  v  v   v  v  v   ',
+      '  vvvv  v  v  v  v   v  vvvv   ',
+      '                                ',
+      '    qqqq              qqqq      ',
+      '    q  q              q  q      ',
+      '    q  q    vvvvvv    q  q      ',
+      '    q  q    v    v    q  q      ',
+      '    qqqq    v    v    qqqq      ',
+      '            vvvvvv              ',
+      '                                ',
+      '  vvvv        vv        vvvv    ',
+      '  v  v  vv  v  v  vv  v  v    ',
+      '  v  v  vv  v  v  vv  v  v    ',
+      '  vvvv        vv        vvvv    ',
+      '                                ',
+      '      qqqqq          qqqqq      ',
+      '      q   q   vvvv   q   q      ',
+      '      q   q   v  v   q   q      ',
+      '      qqqqq   vvvv   qqqqq      ',
+      '                                ',
+      '            qqqqqqq             ',
+      '            qqjjjqq             ',
+      '            qqjjjqq             ',
+    ]
+  },
+  {
+    enemySeed: 2,
+    enemyAmount: 30,
+    enemyCeiling: 8,
+    enemyLife: 2,
+    myTankLife: 5,
+    enemyCreateSeed: 1000,
+    background: '#e8e8e8',
+    map: [
+      '                                ',
+      '                                ',
+      '  ssssssssssssssssssssssssss    ',
+      '  s                          s  ',
+      '  s   qqqq              qqqq  s  ',
+      '  s   q  q              q  q  s  ',
+      '  s   q  q              q  q  s  ',
+      '  s   qqqq              qqqq  s  ',
+      '  s                          s  ',
+      '  s  ssss          ssss      s  ',
+      '  s  s  s          s  s      s  ',
+      '  s  s  s          s  s      s  ',
+      '  s  ssss          ssss      s  ',
+      '  s                          s  ',
+      '  s      qqqq        qqqq    s  ',
+      '  s      q  q  ssss  q  q    s  ',
+      '  s      q  q  s  s  q  q    s  ',
+      '  s      qqqq  ssss  qqqq    s  ',
+      '  s                          s  ',
+      '  ssssssssssssssssssssssssss    ',
+      '                                ',
+      '        ssssssssssssss          ',
+      '        s                s       ',
+      '        s   qqqqqqq    s       ',
+      '        s   qqjjjqq    s       ',
+      '        s   qqjjjqq    s       ',
+      '        ssssssssssssss          ',
     ]
   }
 ]
